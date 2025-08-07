@@ -1,0 +1,109 @@
+import './App.css';
+import { useState } from 'react';
+import { useEffect } from 'react';
+
+function App() {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const getitem=()=>{
+    fetch("http://localhost:8000/todo")
+    .then((res)=>{
+      return res.json();
+    })
+    .then((res)=>{
+     console.log(res)
+      })
+  }
+  useEffect(() => {
+    getitem();
+  }, []);
+  const funSubmit = async () => {
+    setError('');
+    setSuccess('');
+
+    if (title.trim() !== '' && description.trim() !== '') {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 seconds
+
+      try {
+        const response = await fetch("http://localhost:8000/todo", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ title, description }),
+          signal: controller.signal
+        });
+
+
+        clearTimeout(timeoutId); // Clear timeout if request completes
+
+        if (response.ok) {
+          setTitle('');
+          setDescription('');
+          setSuccess('Submission successful');
+        } else {
+          const errorData = await response.json();
+          setError(errorData.message || 'Submission failed');
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          setError('Request timed out. Please try again.');
+        } else {
+          setError('Network error or server is unreachable.');
+        }
+      }
+    } else {
+      setError('Both title and description are required.');
+    }
+  };
+
+  return (
+    <>
+      <div className="App">
+        <h2>TODO LIST</h2>
+      </div>
+
+      <div className="row container sm-p-4">
+        <div className="form-group d-flex gap-3">
+          <input className="form-control"
+            onChange={(e) => setTitle(e.target.value)}
+            name="title"
+            placeholder="Title"
+            value={title}
+          />
+          <input
+            className="form-control"
+            onChange={(e) => setDescription(e.target.value)}
+            name="description"
+            placeholder="Description"
+            value={description}
+          />
+          <button className="btn btn-secondary" onClick={funSubmit}>
+            SUBMIT
+          </button>
+        </div>
+
+        {success && <p style={{ color: 'green' }}>{success}</p>}
+        {error && <p style={{ color: 'red' }}>{error}</p>}
+      </div>
+
+      
+      <div className='row-mt-3'>
+        <div className='list-group-item d-flex justify-content'>
+          <span>Title</span>
+          <span>Description</span>
+          <div>
+            <button className ='btn btn-success'>Edit</button>
+            <button className ='btn btn-danger'>Delete</button>
+          </div>
+        </div>
+
+
+      </div>
+    </>
+  );
+}
+export default App;
